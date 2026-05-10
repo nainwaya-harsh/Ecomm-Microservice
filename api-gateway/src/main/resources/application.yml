@@ -1,0 +1,41 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              lower-case-service-id: true
+              enabled: true
+          routes:
+            - id: product-service-route
+#              uri: http://localhost:6000
+              uri: lb://product-service
+              predicates:
+                - Path=/products/**,/categories/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: productServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/product-service
+
+            - id: order-service-route
+              uri: http://localhost:6001
+              predicates:
+                - Path=/orders/**
+
+            - id: payment-service-route
+              uri: http://localhost:6002
+              predicates:
+                - Path=/payments/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+    register-with-eureka: true
+    fetch-registry: true
+
+  instance:
+    prefer-ip-address: true
